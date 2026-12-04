@@ -172,7 +172,7 @@ export default class TodotxtMdPlugin extends Plugin {
 				const cm = (editor as unknown as { cm?: EditorView } | undefined)?.cm;
 				if (!editor || !cm || !cm.dom.contains(target)) return;
 				const lineNumber = editor.offsetToPos(cm.posAtDOM(target)).line;
-				const status = cycleStatusAtLine(editor, lineNumber, systemClock);
+				const status = cycleStatusAtLine(cm, lineNumber, systemClock);
 				if (status === null) return;
 				evt.preventDefault();
 				evt.stopPropagation();

@@ -1,4 +1,5 @@
 import type { Editor, EditorPosition } from "obsidian";
+import type { EditorView } from "@codemirror/view";
 import { parseTaskLine, serializeTask, type Task, type TaskStatus } from "./parse";
 import { bumpPriority } from "./priority";
 import { expandDateToken, type Clock } from "./dates";
@@ -192,18 +193,22 @@ export function createTaskAtCursor(editor: Editor, clock: Clock): void {
 }
 
 /**
- * Cycles status on a specific line (e.g. the one whose checkbox was clicked). Returns the new
- * status, or null if that line isn't a task. The cursor is left alone.
+ * Cycles status on a specific 0-indexed line (e.g. the one whose checkbox was clicked).
+ * Returns the new status, or null if that line isn't a task. The cursor and scroll position
+ * are left alone: this dispatches on CodeMirror directly because Obsidian's Editor.replaceRange
+ * always scrolls the cursor into view, which jumps the note to wherever the cursor last was
+ * (often the top) when the edit comes from a mouse click elsewhere.
  */
 export function cycleStatusAtLine(
-	editor: Editor,
+	view: EditorView,
 	lineNumber: number,
 	clock: Clock,
 ): TaskStatus | null {
-	const task = parseTaskLine(editor.getLine(lineNumber));
+	const line = view.state.doc.line(lineNumber + 1);
+	const task = parseTaskLine(line.text);
 	if (!task) return null;
 	const updated = cycleStatus(task, clock);
-	replaceLine(editor, lineNumber, serializeTask(updated));
+	view.dispatch({ changes: { from: line.from, to: line.to, insert: serializeTask(updated) } });
 	return updated.status;
 }
 
